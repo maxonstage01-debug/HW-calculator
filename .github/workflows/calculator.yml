@@ -8,10 +8,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.12'
       - name: Test API
@@ -29,14 +29,14 @@ jobs:
           mkdir reports
       - name: Semgrep
         run: |
-          docker run --rm -v "$PWD:/src:ro" -w /src semgrep/semgrep:latest semgrep scan --config .semgrep.yml --metrics=off --strict --json app.py > reports/semgrep.json
+          docker run --rm -v "$PWD:/src:ro" -w /src semgrep/semgrep@sha256:6b9720fe4840fd9469f9189ce61a8cfa5ff6200c786e7ef5a822c3ec58f880c8 semgrep scan --config .semgrep.yml --metrics=off --strict --json app.py > reports/semgrep.json
           jq '{files:.paths.scanned, errors, findings:(.results|length)}' reports/semgrep.json
       - name: Trivy
         if: always() && steps.build.outcome == 'success'
         run: |
-          docker run --rm -v "$PWD/image.tar:/image.tar:ro" aquasec/trivy:latest image --scanners vuln --input /image.tar --format json > reports/trivy.json
+          docker run --rm -v "$PWD/image.tar:/image.tar:ro" aquasec/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 image --scanners vuln --input /image.tar --format json > reports/trivy.json
           jq '[.Results[]?.Vulnerabilities[]?] | group_by(.Severity) | map({severity:.[0].Severity,count:length})' reports/trivy.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always() && steps.build.outcome == 'success'
         with:
           name: security-reports
@@ -46,7 +46,7 @@ jobs:
         run: |
           jq -e '(.paths.scanned|length)>0 and .errors==[] and .results==[]' reports/semgrep.json
           jq -e '(.Results|length)>0 and ([.Results[].Vulnerabilities[]? | select(.Severity=="CRITICAL" and (.FixedVersion // "")!="")]|length)==0' reports/trivy.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: calculator-image
           path: image.tar
@@ -58,7 +58,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: calculator-image
       - name: Release the verified image and its checksum
@@ -76,4 +76,3 @@ jobs:
           gh release create "$tag" image.tar.gz SHA256SUMS --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" --latest="$latest" --title "Calculator ${GITHUB_SHA:0:12}" \
             --notes "Verified Docker image for $GITHUB_SHA. Load with docker load -i image.tar.gz."
-

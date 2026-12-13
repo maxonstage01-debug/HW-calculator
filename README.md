@@ -52,3 +52,7 @@ python -m pytest -q
 
 [История запусков](https://github.com/maxonstage01-debug/HW-calculator/actions) · [Правила Semgrep](.semgrep.yml)
 
+
+## Результаты
+
+[Сравнение двух сборок, анализ Semgrep и Trivy, улучшения и измерение времени ответа](ANALYSIS.md)
