@@ -19,10 +19,11 @@ jobs:
           python -m pip install -r requirements-dev.txt
           python -m pytest -q
       - name: Build and run this revision
+        id: build
         run: |
           docker build --build-arg APP_VERSION="$GITHUB_SHA" -t calculator:ci .
           docker run -d --name api -p 127.0.0.1:8000:8000 calculator:ci
-          curl -fsS --retry 8 --retry-connrefused http://127.0.0.1:8000/health | jq -e --arg v "$GITHUB_SHA" '.version == $v and .status == "ok"'
+          curl -fsS --retry 8 --retry-all-errors --retry-delay 1 http://127.0.0.1:8000/health | jq -e --arg v "$GITHUB_SHA" '.version == $v and .status == "ok"'
           curl -fsS http://127.0.0.1:8000/calculate -H 'Content-Type: application/json' -d '{"operation":"multiply","a":6,"b":7}' | jq -e '.result == 42'
           docker save calculator:ci -o image.tar
           mkdir reports
@@ -31,12 +32,12 @@ jobs:
           docker run --rm -v "$PWD:/src:ro" -w /src semgrep/semgrep:latest semgrep scan --config .semgrep.yml --metrics=off --strict --json app.py > reports/semgrep.json
           jq '{files:.paths.scanned, errors, findings:(.results|length)}' reports/semgrep.json
       - name: Trivy
-        if: success() || failure()
+        if: always() && steps.build.outcome == 'success'
         run: |
           docker run --rm -v "$PWD/image.tar:/image.tar:ro" aquasec/trivy:latest image --scanners vuln --input /image.tar --format json > reports/trivy.json
           jq '[.Results[]?.Vulnerabilities[]?] | group_by(.Severity) | map({severity:.[0].Severity,count:length})' reports/trivy.json
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && steps.build.outcome == 'success'
         with:
           name: security-reports
           path: reports/*.json
@@ -75,3 +76,4 @@ jobs:
             docker tag calculator:ci "$image:latest"
             docker push "$image:latest"
           fi
+
