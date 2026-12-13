@@ -15,6 +15,8 @@ client = TestClient(app)
         ("multiply", 8, 2, 16),
         ("divide", 8, 2, 4),
         ("divide", 1, 4, 0.25),
+        ("modulo", 17, 5, 2),
+        ("modulo", -7, 3, 2),
     ],
 )
 def test_calculate_operations(operation, a, b, result):
@@ -71,4 +73,23 @@ def test_out_of_range_integer_returns_422():
         "/calculate", json={"operation": "add", "a": 10**400, "b": 1}
     )
 
+    assert response.status_code == 422
+
+
+def test_modulo_zero():
+    payload = {"operation": "modulo", "a": 9, "b": 0}
+    assert client.post("/calculate", json=payload).status_code == 422
+
+
+def test_invalid_input_not_reflected():
+    response = client.post("/calculate", json={"unexpected": "private-value"})
+    assert response.status_code == 422
+    assert "private-value" not in response.text
+
+
+def test_out_of_range_json_float():
+    response = client.post(
+        "/calculate", content='{"operation":"add","a":1e999,"b":1}',
+        headers={"Content-Type": "application/json"},
+    )
     assert response.status_code == 422
