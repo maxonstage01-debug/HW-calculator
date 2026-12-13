@@ -1,0 +1,20 @@
+rules:
+  - id: calculator.no-dynamic-evaluation
+    languages: [python]
+    message: Use explicit arithmetic operations instead of dynamic code.
+    severity: ERROR
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: exec(...)
+  - id: calculator.no-shell
+    languages: [python]
+    message: This service should not start shell commands.
+    severity: ERROR
+    pattern-either:
+      - pattern: os.system(...)
+      - pattern: subprocess.$F(..., shell=True, ...)
+  - id: calculator.no-debug
+    languages: [python]
+    message: Disable debug tracebacks in API responses.
+    severity: ERROR
+    pattern: FastAPI(..., debug=True, ...)
