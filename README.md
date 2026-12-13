@@ -48,6 +48,7 @@ python -m pytest -q
 
 Каждый push запускает [пайплайн](.github/workflows/calculator.yml). Он проверяет API, собирает образ, запускает контейнер и сравнивает поле version с SHA. Затем отправляет контрольный запрос 6 × 7. Semgrep проверяет исходный код, Trivy анализирует пакеты собранного образа. JSON-отчёты доступны в разделе **Actions → запуск → Artifacts → security-reports**.
 
-Для main после проверок отдельное задание загружает тот же образ в GitHub Container Registry с тегом коммита. Тег latest обновляется, если коммит ещё находится на вершине main. Локальный контейнер обновляется отдельно командой `docker compose up -d --build --wait` после получения изменений. Для воспроизведения конкретной версии можно задать APP_VERSION равной выводу `git rev-parse HEAD` перед сборкой.
+Для main после проверок отдельное задание публикует проверенный образ и SHA-256 в [GitHub Releases](https://github.com/maxonstage01-debug/HW-calculator/releases). В каждый выпуск входит image.tar.gz. Для запуска скачайте его и выполните docker load -i image.tar.gz, затем docker run --rm -p 127.0.0.1:8000:8000 calculator:ci при свободном порте. Локальный контейнер обновляется отдельно командой `docker compose up -d --build --wait` после получения изменений. Для воспроизведения конкретной версии можно задать APP_VERSION равной выводу `git rev-parse HEAD` перед сборкой.
 
 [История запусков](https://github.com/maxonstage01-debug/HW-calculator/actions) · [Правила Semgrep](.semgrep.yml)
+

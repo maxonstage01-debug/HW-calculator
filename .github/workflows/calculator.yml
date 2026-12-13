@@ -56,24 +56,24 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
-      contents: read
-      packages: write
+      contents: write
     steps:
       - uses: actions/download-artifact@v4
         with:
           name: calculator-image
-      - name: Publish tested image
+      - name: Release the verified image and its checksum
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          docker load -i image.tar
-          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          image=ghcr.io/${GITHUB_REPOSITORY,,}
-          docker tag calculator:ci "$image:$GITHUB_SHA"
-          docker push "$image:$GITHUB_SHA"
-          head=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
-          if [ "$head" = "$GITHUB_SHA" ]; then
-            docker tag calculator:ci "$image:latest"
-            docker push "$image:latest"
+          set -eu
+          tag="build-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          gzip -n image.tar
+          sha256sum image.tar.gz > SHA256SUMS
+          latest=false
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA" ]; then
+            latest=true
           fi
+          gh release create "$tag" image.tar.gz SHA256SUMS --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --latest="$latest" --title "Calculator ${GITHUB_SHA:0:12}" \
+            --notes "Verified Docker image for $GITHUB_SHA. Load with docker load -i image.tar.gz."
 
