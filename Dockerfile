@@ -1,4 +1,11 @@
+FROM python:3.12-alpine AS build
+COPY requirements.txt /tmp/requirements.txt
+RUN python -m venv --without-pip /opt/venv \
+    && pip --python /opt/venv/bin/python install --no-cache-dir -r /tmp/requirements.txt
+
 FROM python:3.12-alpine
+COPY --from=build /opt/venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
 
 ARG APP_VERSION=dev
 ENV APP_VERSION=${APP_VERSION} \
@@ -7,8 +14,7 @@ ENV APP_VERSION=${APP_VERSION} \
 
 WORKDIR /app
 
-COPY requirements.txt ./
-RUN pip install --no-cache-dir -r requirements.txt \
+RUN /usr/local/bin/python -m pip uninstall -y pip \
     && adduser -S -D -H -u 10001 appuser
 
 COPY --chown=appuser:appuser app.py ./
@@ -20,4 +26,3 @@ HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
   CMD python -c "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health', timeout=2)" || exit 1
 
 CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000"]
-
