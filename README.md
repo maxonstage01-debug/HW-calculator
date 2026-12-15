@@ -44,6 +44,13 @@ curl -sS http://127.0.0.1:8000/calculate -H 'Content-Type: application/json' -d 
 
 Все три поля обязательны. Строки вместо чисел, логические значения, лишние поля, неизвестная операция, нулевой делитель и нечисловой или бесконечный результат дают HTTP 422. Для вычислений используется тип float, поэтому возможна погрешность округления.
 
+## Фотографии работы приложения
+
+<img width="1280" height="661" alt="5839238210964361915" src="https://github.com/user-attachments/assets/84fa47df-bb47-4e43-8a57-8cca59c06516" />
+<img width="1280" height="662" alt="5839238210964361916" src="https://github.com/user-attachments/assets/2b7a6a96-ffa8-43be-9a43-dc31bc893b9d" />
+<img width="1280" height="624" alt="5839238210964361917" src="https://github.com/user-attachments/assets/5cbfbe33-b423-4c1d-97ff-e30d547fbd12" />
+<img width="1280" height="580" alt="5839238210964361922" src="https://github.com/user-attachments/assets/e9d54fd3-91ca-4d5f-a557-3b07fb31b514" />
+
 ## Тесты
 
 Из корня проекта в отдельном окружении Python 3.12:
