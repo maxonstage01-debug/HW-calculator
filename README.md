@@ -2,7 +2,14 @@
 
 [![Проверки и сборка](https://github.com/maxonstage01-debug/HW-calculator/actions/workflows/calculator.yml/badge.svg)](https://github.com/maxonstage01-debug/HW-calculator/actions/workflows/calculator.yml)
 
-REST API для арифметики на Python 3.12 и FastAPI. Версия сервиса совпадает с SHA коммита при сборке в GitHub Actions. Локально по умолчанию используется `dev`.
+Калькулятор принимает два числа и название операции по HTTP и возвращает результат в формате JSON. Поддерживаются сложение, вычитание, умножение, деление и остаток от деления.
+
+## Используемые технологии
+
+- Python 3.12 и FastAPI для реализации API, pytest для тестов.
+- Docker и Docker Compose для сборки и запуска.
+- GitHub Actions для автоматической проверки и выпуска новых версий.
+- Semgrep и Trivy для проверки кода и пакетов в образе.
 
 ## Запуск
 
@@ -17,7 +24,7 @@ docker compose ps
 
 Откройте [интерактивную документацию](http://127.0.0.1:8000/docs) и выберите **POST /calculate → Try it out**. Для проверки версии откройте [GET /health](http://127.0.0.1:8000/health). Остановка — `docker compose down`.
 
-## Запрос и ответ
+## Пример запроса
 
 Пример для Bash или PowerShell 7 с curl:
 
@@ -35,9 +42,9 @@ curl -sS http://127.0.0.1:8000/calculate -H 'Content-Type: application/json' -d 
 | divide | a / b | 3.4 |
 | modulo | a % b по правилам Python | 2 |
 
-Все три поля обязательны. Строки вместо чисел, логические значения, лишние поля, неизвестная операция, нулевой делитель и нечисловой или бесконечный результат дают HTTP 422. Вычисления используют float с округлением, характерным для двоичной арифметики. Сервис предназначен для учебных примеров.
+Все три поля обязательны. Строки вместо чисел, логические значения, лишние поля, неизвестная операция, нулевой делитель и нечисловой или бесконечный результат дают HTTP 422. Для вычислений используется тип float, поэтому возможна погрешность округления.
 
-## Проверка изменений
+## Тесты
 
 Из корня проекта в отдельном окружении Python 3.12:
 
@@ -46,13 +53,19 @@ python -m pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 
-Каждый push запускает [пайплайн](.github/workflows/calculator.yml). Он проверяет API, собирает образ, запускает контейнер и сравнивает поле version с SHA. Затем отправляет контрольный запрос 6 × 7. Semgrep проверяет исходный код, Trivy анализирует пакеты собранного образа. JSON-отчёты доступны в разделе **Actions → запуск → Artifacts → security-reports**.
+## Как работает CI/CD
 
-Для main после проверок отдельное задание публикует проверенный образ и SHA-256 в [GitHub Releases](https://github.com/maxonstage01-debug/HW-calculator/releases). В каждый выпуск входит image.tar.gz. Для запуска скачайте его и выполните docker load -i image.tar.gz, затем docker run --rm -p 127.0.0.1:8000:8000 calculator:ci при свободном порте. Локальный контейнер обновляется отдельно командой `docker compose up -d --build --wait` после получения изменений. Для воспроизведения конкретной версии можно задать APP_VERSION равной выводу `git rev-parse HEAD` перед сборкой.
+При каждом push [GitHub Actions](.github/workflows/calculator.yml) запускает тесты, собирает Docker-образ и проверяет работу контейнера. Для этого пайплайн сверяет версию из GET /health с SHA коммита и проверяет, что при умножении 6 на 7 калькулятор возвращает 42. При локальной сборке версия по умолчанию — dev.
 
-[История запусков](https://github.com/maxonstage01-debug/HW-calculator/actions) · [Правила Semgrep](.semgrep.yml)
+После успешной проверки ветки main в [GitHub Releases](https://github.com/maxonstage01-debug/HW-calculator/releases) появляются архив образа и его контрольная сумма SHA-256. Чтобы запустить готовый образ, скачайте image.tar.gz, освободите порт 8000 и выполните команды в папке с архивом.
 
+```sh
+docker load -i image.tar.gz
+docker run --rm -p 127.0.0.1:8000:8000 calculator:ci
+```
 
-## Результаты
+## Проверка безопасности и результаты
 
-[Сравнение двух сборок, анализ Semgrep и Trivy, улучшения и измерение времени ответа](ANALYSIS.md)
+Semgrep проверяет app.py по [трём правилам](.semgrep.yml). Trivy ищет известные уязвимости в пакетах ОС и Python внутри образа. Отчёты в формате JSON доступны в [истории запусков](https://github.com/maxonstage01-debug/HW-calculator/actions) в разделе **Artifacts → security-reports** выбранного запуска.
+
+[Сравнение двух сборок и время ответа API](ANALYSIS.md)
